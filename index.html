@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IOC Sơn La — Giám sát sinh vật gây hại cây trồng & điều hành BVTV</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0f1e2e; --panel:#16293d; --panel2:#1d3550; --line:#294764;
+  --ink:#eaf1f8; --ink2:#a9c0d6; --muted:#7d97ae;
+  --accent:#3a8ee6; --accent-bg:#12314f;
+  --green:#22b07d; --green-bg:#123528;
+  --amber:#eda100; --amber-bg:#3a2e0e;
+  --red:#e35555; --red-bg:#3a1717;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;padding:0 0 40px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+header.top{background:linear-gradient(90deg,#143a1e,#0f1e2e);border-bottom:1px solid var(--line);padding:15px 0;position:sticky;top:0;z-index:10}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:46px;height:46px;border-radius:9px;background:var(--green);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#fff;flex-shrink:0}
+.brand h1{font-size:16.5px;font-weight:600;letter-spacing:.2px}
+.brand p{font-size:12px;color:var(--ink2)}
+.tags{display:flex;gap:7px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:5px 11px;border-radius:20px;font-weight:600}
+.tag.live{background:var(--green-bg);color:#8fe6bf}
+.tag.src{background:var(--accent-bg);color:#7cc0ff}
+.tag .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ce29a;margin-right:5px;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.banner{margin-top:18px;background:var(--red-bg);border:1px solid #7a2020;border-left:4px solid var(--red);border-radius:var(--radius);padding:13px 16px;display:flex;gap:12px;align-items:center}
+.banner .ic{width:34px;height:34px;border-radius:8px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.banner .h{font-size:14px;font-weight:600;color:#ffb0b0}
+.banner .b{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:13px;margin-top:18px}
+.kpi{background:linear-gradient(155deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.kpi.k-g::before{background:var(--green)}.kpi.k-a::before{background:var(--amber)}.kpi.k-r::before{background:var(--red)}.kpi.k-b::before{background:var(--accent)}
+.kpi .lbl{font-size:11.5px;color:var(--muted);margin-bottom:7px;line-height:1.35;height:31px}
+.kpi .val{font-size:25px;font-weight:700}
+.kpi .unit{font-size:12.5px;color:var(--muted);font-weight:400}
+.kpi .sub{font-size:11px;margin-top:5px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:15px;margin-top:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}
+.card{background:linear-gradient(155deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);padding:17px}
+.card h3{font-size:13.5px;margin-bottom:3px;display:flex;align-items:center;gap:8px}
+.card .cdesc{font-size:11px;color:var(--muted);margin-bottom:13px}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--accent-bg);color:#7cc0ff;border:1px solid #2c5580;font-weight:600}
+.chartbox{position:relative;height:290px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:8px 9px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.tbl td{padding:8px 9px;border-bottom:1px solid rgba(41,71,100,.5)}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:10px}
+.pill.red{background:var(--red-bg);color:#ff9a9a}
+.pill.amber{background:var(--amber-bg);color:#f5c451}
+.pill.green{background:var(--green-bg);color:#8fe6bf}
+.chat{display:flex;flex-direction:column;height:290px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.quick button{background:var(--panel2);border:1px solid var(--line);color:#7cc0ff;font-size:11px;padding:5px 10px;border-radius:14px;cursor:pointer}
+.quick button:hover{background:var(--accent-bg)}
+.chatlog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:3px;margin-bottom:9px}
+.msg{max-width:85%;padding:9px 12px;border-radius:11px;font-size:12px;line-height:1.5}
+.msg.bot{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:3px}
+.msg.user{background:linear-gradient(135deg,var(--accent),#2563eb);align-self:flex-end;border-bottom-right-radius:3px}
+.chatin{display:flex;gap:7px}
+.chatin input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--ink);font-size:12px;outline:none}
+.chatin input:focus{border-color:var(--accent)}
+.chatin button{background:linear-gradient(135deg,var(--green),#16a34a);border:none;color:#fff;padding:0 16px;border-radius:9px;cursor:pointer;font-weight:600;font-size:12.5px}
+.foot{text-align:center;font-size:11px;color:var(--muted);margin-top:18px;padding:10px;line-height:1.6}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}.grid,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <div class="brand">
+    <div class="logo">🌿</div>
+    <div><h1>GIÁM SÁT SINH VẬT GÂY HẠI CÂY TRỒNG &amp; ĐIỀU HÀNH BẢO VỆ THỰC VẬT</h1>
+    <p>Trung tâm Giám sát, điều hành thông minh (IOC) tỉnh Sơn La · Sở Nông nghiệp và Môi trường</p></div>
+  </div>
+  <div class="tags">
+    <span class="tag live"><span class="dot"></span>Dữ liệu trực tuyến</span>
+    <span class="tag src">Nguồn: NNMT 15.8 · Kỳ 6 tháng đầu năm</span>
+  </div>
+</div></header>
+
+<div class="wrap">
+
+<div class="banner">
+  <div class="ic">⚠</div>
+  <div><div class="h">CẢNH BÁO ĐỎ — Bệnh Gỉ sắt trên cây Cà phê</div>
+  <div class="b">Ghi nhận <b>3,4 ha nhiễm nặng</b> (nguy cơ bùng phát), mật độ cao 10% lá. Đề nghị cơ quan chuyên môn ban hành văn bản chỉ đạo phòng trừ, bảo vệ mùa màng.</div></div>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="grid">
+  <div class="card">
+    <h3>📊 Diện tích nhiễm vs Diện tích đã phòng trừ theo cây trồng <span class="badge">Stacked Bar</span></h3>
+    <div class="cdesc">Đánh giá tiến độ dập dịch — phân màu theo mức độ nhiễm (Nhẹ–TB / Nặng) và diện tích đã phòng trừ</div>
+    <div class="chartbox"><canvas id="barCrop"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>🐛 Top sinh vật gây hại theo diện tích nhiễm <span class="badge">Ranking</span></h3>
+    <div class="cdesc">Các đối tượng dịch hại có diện tích nhiễm lớn nhất toàn tỉnh (ha)</div>
+    <div class="chartbox"><canvas id="barSV"></canvas></div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>🚦 Bảng chi tiết dịch hại &amp; cảnh báo theo ngưỡng <span class="badge">Đỏ · Vàng · Xanh</span></h3>
+    <div class="cdesc">Đối chiếu mật độ, diện tích nhiễm với diện tích phòng trừ — cảnh báo tự động</div>
+    <table class="tbl"><thead><tr><th>Cây / Sinh vật gây hại</th><th class="num">Nhiễm (ha)</th><th class="num">Phòng trừ (ha)</th><th>Cảnh báo</th></tr></thead>
+    <tbody id="tblrows"></tbody></table>
+  </div>
+  <div class="card">
+    <h3>🤖 Trợ lý AI hỏi–đáp bảo vệ thực vật <span class="badge">Chatbot</span></h3>
+    <div class="cdesc">Hỏi đáp trực tiếp trên Kho dữ liệu dùng chung theo cây trồng, sinh vật gây hại</div>
+    <div class="chat">
+      <div class="quick" id="quick"></div>
+      <div class="chatlog" id="chatlog"></div>
+      <div class="chatin"><input id="ci" placeholder="VD: Vì sao bệnh Gỉ sắt trên cà phê bị cảnh báo Đỏ?"><button onclick="send()">Gửi</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">Nguồn: Dữ liệu tình hình sinh vật gây hại (NNMT 15.8) · Kỳ 6 tháng đầu năm · Đơn vị: ha · Nguyên tắc "Đúng – Đủ – Sạch – Sống"<br>
+Đội thi Dữ liệu AI — Sở Nông nghiệp và Môi trường tỉnh Sơn La · AI hỗ trợ phân tích, cảnh báo; không thay thế thẩm quyền chuyên môn trong chỉ đạo phòng trừ dịch hại.</div>
+</div>
+
+<script>
+const fmt=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:1});
+// ===== DỮ LIỆU THẬT từ kịch bản (kỳ 6 tháng đầu năm) =====
+const KPI=[
+ {lbl:'Tổng diện tích nhiễm dịch hại',val:'1.378,3',unit:'ha',sub:'Toàn tỉnh, kỳ 6 tháng đầu năm',cls:'k-b'},
+ {lbl:'Nhiễm Nhẹ – Trung bình',val:'1.374,9',unit:'ha',sub:'99,75% tổng diện tích nhiễm',cls:'k-g'},
+ {lbl:'Nhiễm Nặng (nguy cơ bùng phát)',val:'3,4',unit:'ha',sub:'0,25% · Gỉ sắt trên cà phê',cls:'k-r'},
+ {lbl:'Diện tích Mất trắng',val:'0',unit:'ha',sub:'Không có thiệt hại mất trắng',cls:'k-g'},
+ {lbl:'Đã thực hiện phòng trừ',val:'1.623,5',unit:'ha',sub:'Vượt diện tích nhiễm — chủ động',cls:'k-a'},
+];
+document.getElementById('kpis').innerHTML=KPI.map(k=>`<div class="kpi ${k.cls}"><div class="lbl">${k.lbl}</div><div class="val">${k.val} <span class="unit">${k.unit}</span></div><div class="sub">${k.sub}</div></div>`).join('');
+
+// bảng chi tiết
+const ROWS=[
+ {c:'Cà phê — Rệp vẩy nâu, vẩy xanh',nhiem:411.6,pt:447.4,lvl:'amber'},
+ {c:'Cà phê — Bệnh thán thư',nhiem:407.6,pt:449.3,lvl:'amber'},
+ {c:'Cà phê — Sâu đục thân mình trắng',nhiem:284.5,pt:291.0,lvl:'amber'},
+ {c:'Cà phê — Bệnh Gỉ sắt (3,4 ha nặng)',nhiem:184.4,pt:221.9,lvl:'red'},
+ {c:'Mía — Sâu đục thân',nhiem:2.5,pt:2.5,lvl:'green'},
+ {c:'Chè — Bệnh phồng lá chè',nhiem:2.0,pt:2.0,lvl:'green'},
+];
+const lbl={red:'ĐỎ',amber:'VÀNG',green:'XANH'};
+document.getElementById('tblrows').innerHTML=ROWS.map(r=>`<tr><td>${r.c}</td><td class="num">${fmt(r.nhiem)}</td><td class="num">${fmt(r.pt)}</td><td><span class="pill ${r.lvl}">${lbl[r.lvl]}</span></td></tr>`).join('');
+
+// ===== Chart 1: stacked bar theo cây trồng =====
+// nhiễm nhẹ-TB, nhiễm nặng, phòng trừ (theo cây)
+new Chart(document.getElementById('barCrop'),{
+ type:'bar',
+ data:{labels:['Cà phê','Mía','Chè'],
+  datasets:[
+   {label:'Nhiễm Nhẹ–TB',data:[1367.6,5.3,2.0],backgroundColor:'#eda100',stack:'nhiem'},
+   {label:'Nhiễm Nặng',data:[3.4,0,0],backgroundColor:'#e35555',stack:'nhiem'},
+   {label:'Đã phòng trừ',data:[1409.6,5.3,2.0],backgroundColor:'#22b07d',stack:'pt'},
+  ]},
+ options:{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#cfe0f0',font:{size:11}}}},
+  scales:{x:{stacked:true,ticks:{color:'#a9c0d6'},grid:{color:'#22384f'}},
+   y:{stacked:true,ticks:{color:'#a9c0d6',callback:v=>v.toLocaleString('vi')},grid:{color:'#22384f'}}}}
+});
+
+// ===== Chart 2: top sinh vật gây hại =====
+const sv=[['Rệp vẩy nâu/vẩy xanh',411.6],['Bệnh thán thư',407.6],['Sâu đục thân mình trắng',284.5],['Bệnh Gỉ sắt',184.4],['Sâu đục thân (mía)',2.5],['Phồng lá chè',2.0]];
+new Chart(document.getElementById('barSV'),{
+ type:'bar',
+ data:{labels:sv.map(x=>x[0]),datasets:[{label:'Diện tích nhiễm (ha)',data:sv.map(x=>x[1]),
+   backgroundColor:['#3a8ee6','#3a8ee6','#3a8ee6','#e35555','#7d97ae','#7d97ae'],borderRadius:4}]},
+ options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false}},
+  scales:{x:{ticks:{color:'#a9c0d6'},grid:{color:'#22384f'}},y:{ticks:{color:'#cfe0f0',font:{size:11}},grid:{display:false}}}}
+});
+
+// ===== Chatbot =====
+const QA=[
+ {q:'Tổng diện tích nhiễm dịch hại trên cây cà phê 6 tháng đầu năm là bao nhiêu?',
+  a:'Cây cà phê là cây trồng có diện tích nhiễm lớn nhất toàn tỉnh với <b>1.371,0 ha</b> (chiếm gần như toàn bộ 1.378,3 ha nhiễm toàn tỉnh). Trong đó nhiễm nặng 3,4 ha do bệnh Gỉ sắt. Diện tích đã phòng trừ trên cà phê vượt diện tích nhiễm, cho thấy công tác dập dịch chủ động.'},
+ {q:'Loại sinh vật nào đang có diện tích nhiễm nặng?',
+  a:'Hiện chỉ có <b>bệnh Gỉ sắt trên cây cà phê</b> ghi nhận diện tích nhiễm nặng — <b>3,4 ha</b>, mật độ cao tới 10% lá. Đây là đối tượng duy nhất ở mức cảnh báo Đỏ, cần ưu tiên chỉ đạo phòng trừ.'},
+ {q:'Vì sao bệnh Gỉ sắt trên cà phê bị cảnh báo Đỏ?',
+  a:'Vì hệ thống ghi nhận <b>3,4 ha nhiễm nặng</b> — vượt ngưỡng kích hoạt mức Đỏ (phát sinh diện tích nhiễm Nặng hoặc Mất trắng). Khi đó IOC tự động nhấp nháy cảnh báo và đề nghị cơ quan chuyên môn ban hành văn bản chỉ đạo phòng trừ để bảo vệ mùa màng.'},
+ {q:'Tỷ lệ diện tích đã phòng trừ so với diện tích nhiễm?',
+  a:'Toàn tỉnh đã phòng trừ <b>1.623,5 ha</b> trên tổng <b>1.378,3 ha</b> nhiễm — đạt <b>117,8%</b>, tức đã phòng trừ vượt cả diện tích nhiễm (bao gồm phòng trừ chủ động và phòng trừ nhắc lại). Điều này phản ánh công tác bảo vệ thực vật được triển khai kịp thời, không để phát sinh diện tích mất trắng.'},
+];
+const quick=document.getElementById('quick'),log=document.getElementById('chatlog');
+QA.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x.q.length>34?x.q.slice(0,32)+'…':x.q;b.onclick=()=>ask(i);quick.appendChild(b);});
+function push(t,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=t;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+function ask(i){push(QA[i].q,'user');setTimeout(()=>push(QA[i].a,'bot'),350);}
+function send(){const el=document.getElementById('ci');const v=el.value.trim();if(!v)return;push(v,'user');el.value='';
+ let best=null,sc=0;QA.forEach(x=>{const w=x.q.toLowerCase().split(/\s+/).filter(t=>v.toLowerCase().includes(t)).length;if(w>sc){sc=w;best=x;}});
+ setTimeout(()=>push(best&&sc>=2?best.a:'Xin lỗi, tôi chưa có dữ liệu cho câu hỏi này. Vui lòng hỏi về diện tích nhiễm, sinh vật gây hại, cảnh báo hoặc tỷ lệ phòng trừ.','bot'),350);}
+ask(2);
+</script>
+</body></html>
